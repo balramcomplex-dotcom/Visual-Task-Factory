@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f2ee" />
+    <meta name="description" content="FORGE Visual Task Factory — Generate deterministic visual reasoning tasks and evaluate local vision models." />
+    <title>FORGE · Visual Task Factory (PlanSight)</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="FORGE Visual Task Factory home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-text">
+            <strong>FORGE</strong>
+            <small>VISUAL TASK FACTORY · PLANSIGHT</small>
+          </span>
+        </a>
+        <div class="topbar-title">
+          <div class="eyebrow"><span class="eyebrow-line"></span> TRACK 2 · VISUAL REASONING BENCHMARK</div>
+          <div class="topbar-title-row">
+            <h1>PlanSight <span>Visual Studio</span></h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="button button-coral-outline" id="export-report-button" type="button" title="Download a printable HTML visual report card for your deck">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h7l4 4v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M12 3v4h4M7 11h6M7 14h4"/></svg>
+            Export report
+          </button>
+          <button class="button button-secondary" id="export-button" type="button" title="Export this task and its private answer key as JSON">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0 3-3m-3 3L7 9M4 14v3h12v-3"/></svg>
+            Export JSON
+          </button>
+          <span class="privacy-chip"><span class="privacy-dot"></span>Local Ollama</span>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="workspace-grid">
+          <aside class="panel setup-panel">
+            <div class="panel-heading"><div><span class="step-index">01</span><h2>Task setup</h2></div><span class="panel-kicker">GENERATOR</span></div>
+
+            <label class="field-label" for="family-select">Image family</label>
+            <div class="select-wrap"><select id="family-select" disabled><option>Residential floor plan</option></select><span class="select-chevron">⌄</span></div>
+            <p class="field-help">Structured floor plans keep every answer mathematically verifiable.</p>
+
+            <label class="field-label field-gap" for="task-select">Question type</label>
+            <div class="select-wrap"><select id="task-select">
+              <option value="room_count">Room counting</option>
+              <option value="room_adjacency">Doorway adjacency</option>
+              <option value="fixture_count">Fixture counting</option>
+              <option value="route_exists">Route reasoning</option>
+            </select><span class="select-chevron">⌄</span></div>
+
+            <label class="field-label field-gap" for="seed-input">Generation seed</label>
+            <div class="seed-row"><input id="seed-input" type="number" min="0" step="1" value="2026" /><button class="icon-button" id="shuffle-seed" type="button" aria-label="Use next seed" title="Use next seed"><svg viewBox="0 0 20 20"><path d="M3 6h2.5c4.2 0 4.2 8 8.5 8H17m-3-3 3 3-3 3M3 14h2.5c1.3 0 2.2-.8 3-1.8M12 7.8c.6-1.1 1.4-1.8 2.5-1.8H17m-3-3 3 3-3 3"/></svg></button></div>
+            <p class="field-help">Same seed always reproduces the identical layout &amp; gold key.</p>
+
+            <button class="button button-primary generate-button" id="generate-button" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v4m0 7v4m7.5-7.5h-4m-7 0h-4m12.8-5.3-2.8 2.8m-5 5-2.8 2.8m10.6 0-2.8-2.8m-5-5L5.7 5.7"/></svg>Generate task</button>
+
+            <div class="divider"></div>
+            <div class="gate-note"><span class="gate-icon">✓</span><div><strong>Ground truth is locked</strong><p>Answers are calculated by BFS / layout math — never by an LLM.</p></div></div>
+          </aside>
+
+          <section class="panel visual-panel" aria-labelledby="visual-title">
+            <div class="visual-panel-heading">
+              <div><div class="panel-heading compact-heading"><div><span class="step-index">02</span><h2 id="visual-title">Generated visual task</h2></div></div><p class="plan-caption" id="plan-caption">Floor plan · Seed 2026 · 6 rooms</p></div>
+              <span class="generated-badge"><span></span> PROCEDURAL SVG</span>
+            </div>
+            <div class="plan-frame" id="plan-frame"><img id="plan-image" alt="Generated residential floor plan" /></div>
+            <div class="question-card">
+              <div class="question-icon">Q</div>
+              <div class="question-copy"><span>BENCHMARK VISUAL QUESTION</span><p id="question-text">How many separate rooms are shown?</p></div>
+              <span class="question-type" id="question-type">COUNTING</span>
+            </div>
+            <div class="plan-meta"><span><i class="meta-dot coral"></i>Layout source <strong>Procedural SVG</strong></span><span><i class="meta-dot green"></i>Reproducible <strong>Seeded</strong></span><span class="task-id" id="task-id">PLAN-2026-ROOM-COUNT</span></div>
+          </section>
+
+          <aside class="panel evaluate-panel">
+            <div class="panel-heading"><div><span class="step-index">03</span><h2>Model evaluation</h2></div><span class="local-tag">LOCAL OLLAMA</span></div>
+
+            <div class="connection-card" id="connection-card" data-state="checking">
+              <span class="connection-icon"><svg viewBox="0 0 20 20"><path d="M3 10a10 10 0 0 1 14 0M6 13a6 6 0 0 1 8 0m-5 3a2 2 0 0 1 2 0"/></svg></span>
+              <div class="connection-copy"><strong id="connection-title">Checking Ollama…</strong><span id="connection-detail">Checking local model service</span></div>
+              <span class="connection-indicator"></span>
+            </div>
+
+            <div class="model-grid">
+              <div class="model-row">
+                <label class="field-label" for="provider-select">Provider</label>
+                <div class="select-wrap"><select id="provider-select"><option value="ollama">Local · Ollama</option><option value="gemini">Remote · Gemini</option></select><span class="select-chevron">⌄</span></div>
+              </div>
+              <div class="model-row">
+                <label class="field-label" for="model-select">Vision model</label>
+                <div class="select-wrap"><select id="model-select"><option value="qwen3-vl:8b">Qwen3-VL · 8B</option><option value="qwen3-vl:4b">Qwen3-VL · 4B</option><option value="llama3.2-vision:11b">Llama 3.2 Vision · 11B</option><option value="llava:7b">LLaVA · 7B</option></select><span class="select-chevron">⌄</span></div>
+              </div>
+            </div>
+            <div class="api-key-row" id="api-key-row" hidden>
+              <label class="field-label" for="api-key-input">Gemini API key</label>
+              <input id="api-key-input" type="password" placeholder="Paste Gemini key (or leave blank to use .env key)" autocomplete="off" />
+            </div>
+
+            <div class="eval-mode-tabs" role="tablist" aria-label="Evaluation mode">
+              <button type="button" class="eval-tab active" id="tab-benchmark" role="tab" aria-selected="true" data-eval-tab="benchmark">Auto-Graded Benchmark</button>
+              <button type="button" class="eval-tab" id="tab-custom" role="tab" aria-selected="false" data-eval-tab="custom">Free-Form Probe</button>
+            </div>
+
+            <div id="panel-benchmark" class="eval-pane">
+              <button class="button button-dark evaluate-button" id="evaluate-button" type="button" disabled><span class="button-label">Evaluate with local model</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></button>
+              <p class="action-hint" id="action-hint">Start Ollama and install a vision model to evaluate.</p>
+
+              <details class="answer-reveal" open>
+                <summary>Deterministic Gold Answer (Ground Truth)</summary>
+                <div class="answer-body">
+                  <span>BFS / Layout Math</span>
+                  <strong id="gold-answer">6</strong>
+                  <small>Verified answer for the benchmark question — never from Ollama.</small>
+                </div>
+              </details>
+            </div>
+
+            <div id="panel-custom" class="eval-pane" hidden>
+              <div class="custom-question">
+                <label class="field-label" for="custom-question-input">Ask your own question (unscored)</label>
+                <textarea id="custom-question-input" rows="3" placeholder="Ask any custom spatial question about this floor plan…"></textarea>
+                <button class="button button-dark custom-question-send" id="custom-question-send" type="button" disabled>
+                  <span class="button-label">Send to local model</span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg>
+                </button>
+                <p class="field-help">Probes Ollama directly without auto-grading.</p>
+              </div>
+            </div>
+
+            <div class="result-card" id="result-card" data-result="idle">
+              <div class="result-topline">
+                <span class="result-heading">OLLAMA MODEL RESPONSE</span>
+                <span class="result-status" id="result-status">WAITING</span>
+              </div>
+              <div class="response-body" id="response-body"><span class="response-placeholder">Run an evaluation to see the local vision model’s response here.</span></div>
+              <div class="score-row"><span>Deterministic verdict</span><span id="score-value">—</span></div>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="page-footer"><span>FORGE · Visual Task Factory (PlanSight)</span><span>Deterministic BFS ground truth · Local Ollama vision evaluation</span></footer>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
